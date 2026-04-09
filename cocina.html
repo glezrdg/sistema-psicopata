@@ -111,7 +111,7 @@
         /* Main layout */
         .main-wrapper {
             display: flex;
-            height: calc(100vh - 68px);
+            height: calc(100vh - 68px - 48px);
             transition: all 0.3s ease;
         }
 
@@ -364,6 +364,86 @@
         }
 
         .pulsing .col-dot { animation: pulse 1s infinite; }
+
+        /* ========== ACTIVE TABLES BAR ========== */
+        .active-tables-bar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 28px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 48px;
+        }
+
+        .active-tables-label {
+            font-size: 12px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .active-tables-list {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .active-table-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            animation: chipIn 0.3s ease;
+        }
+
+        @keyframes chipIn {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .active-table-chip .chip-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--listo);
+            animation: chipPulse 2s infinite;
+        }
+
+        @keyframes chipPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .active-table-chip .chip-time {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 400;
+        }
+
+        .active-table-chip.needs-help {
+            border-color: var(--nuevo);
+            background: var(--nuevo-bg);
+        }
+
+        .active-table-chip.needs-help .chip-dot {
+            background: var(--nuevo);
+        }
+
+        .no-active-tables {
+            font-size: 12px;
+            color: var(--text-dim);
+            font-style: italic;
+        }
 
         /* ========== METRICS PANEL ========== */
         .metrics-panel {
@@ -697,6 +777,13 @@
     </div>
 </div>
 
+<div class="active-tables-bar">
+    <span class="active-tables-label">&#x1F4F1; Viendo menu:</span>
+    <div class="active-tables-list" id="activeTablesList">
+        <span class="no-active-tables">Ninguna mesa activa</span>
+    </div>
+</div>
+
 <div class="main-wrapper">
     <div class="board">
         <!-- Nuevos -->
@@ -887,6 +974,9 @@
     let completedOrders = []; // Ordenes entregadas para metricas
     let todayTotal = 0;
     let metricsOpen = false;
+    let activeTables = {}; // { tableNumber: { lastSeen: timestamp, since: timestamp } }
+    const ACTIVE_TIMEOUT = 45000; // 45s sin heartbeat = inactivo
+    const NEEDS_HELP_THRESHOLD = 3 * 60 * 1000; // 3 min viendo menu sin pedir = puede necesitar ayuda
 
     // ========== COMMS ==========
     const channel = new BroadcastChannel('restaurant-orders');
@@ -894,6 +984,10 @@
     channel.onmessage = (e) => {
         if (e.data.type === 'new-order') {
             receiveOrder(e.data.order);
+        } else if (e.data.type === 'viewing-menu') {
+            registerActiveTable(e.data.table, e.data.timestamp);
+        } else if (e.data.type === 'request-bill') {
+            receiveBillRequest(e.data);
         }
     };
 
@@ -912,6 +1006,93 @@
         todayTotal = orders.length + completedOrders.length;
         renderAll();
         updateMetrics();
+    }
+
+    // ========== ACTIVE TABLES ==========
+    function registerActiveTable(table, timestamp) {
+        if (!activeTables[table]) {
+            activeTables[table] = { since: timestamp, lastSeen: timestamp };
+            showNotification({ table, items: [{ qty: 0 }] }, 'viewing');
+        } else {
+            activeTables[table].lastSeen = timestamp;
+        }
+        renderActiveTables();
+    }
+
+    function renderActiveTables() {
+        const container = document.getElementById('activeTablesList');
+        const now = Date.now();
+        const tables = Object.entries(activeTables);
+
+        if (tables.length === 0) {
+            container.innerHTML = '<span class="no-active-tables">Ninguna mesa activa</span>';
+            return;
+        }
+
+        container.innerHTML = tables.map(([table, data]) => {
+            const viewingTime = now - new Date(data.since).getTime();
+            const minutes = Math.floor(viewingTime / 60000);
+            const seconds = Math.floor((viewingTime % 60000) / 1000);
+            const timeText = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+            const needsHelp = viewingTime >= NEEDS_HELP_THRESHOLD;
+
+            return `<div class="active-table-chip ${needsHelp ? 'needs-help' : ''}">
+                <span class="chip-dot"></span>
+                <span>Mesa ${table}</span>
+                <span class="chip-time">${timeText}${needsHelp ? ' — necesita ayuda?' : ''}</span>
+            </div>`;
+        }).join('');
+    }
+
+    function cleanupActiveTables() {
+        const now = Date.now();
+        Object.entries(activeTables).forEach(([table, data]) => {
+            if (now - new Date(data.lastSeen).getTime() > ACTIVE_TIMEOUT) {
+                delete activeTables[table];
+            }
+        });
+        renderActiveTables();
+    }
+
+    // Limpiar mesas inactivas y actualizar tiempos cada 5s
+    setInterval(() => {
+        cleanupActiveTables();
+        renderActiveTables();
+    }, 5000);
+
+    // ========== BILL REQUESTS ==========
+    let billRequests = [];
+
+    function receiveBillRequest(data) {
+        billRequests.push(data);
+        showNotification(data, 'bill');
+        playSound();
+        renderBillRequests();
+    }
+
+    function renderBillRequests() {
+        const container = document.getElementById('activeTablesList');
+        // Re-render active tables then append bill requests
+        renderActiveTables();
+
+        billRequests.forEach(req => {
+            const chip = document.createElement('div');
+            chip.className = 'active-table-chip';
+            chip.style.borderColor = '#8B5CF6';
+            chip.style.background = 'rgba(139, 92, 246, 0.1)';
+            chip.innerHTML = `
+                <span class="chip-dot" style="background:#8B5CF6; animation:none;"></span>
+                <span>Mesa ${req.table}</span>
+                <span class="chip-time">${req.method === 'card' ? 'Pago con tarjeta' : 'Pide cuenta fisica'}</span>
+                <span style="cursor:pointer; margin-left:4px;" onclick="dismissBill('${req.table}')">&#x2716;</span>
+            `;
+            container.appendChild(chip);
+        });
+    }
+
+    function dismissBill(table) {
+        billRequests = billRequests.filter(r => r.table !== table);
+        renderBillRequests();
     }
 
     // ========== RECEIVE ORDER ==========
@@ -1218,11 +1399,22 @@
     }
 
     // ========== NOTIFICATIONS ==========
-    function showNotification(order) {
+    function showNotification(order, type = 'order') {
         const notif = document.getElementById('notification');
         const text = document.getElementById('notifText');
-        const itemCount = order.items.reduce((sum, i) => sum + i.qty, 0);
-        text.textContent = `Nuevo pedido - Mesa ${order.table} (${itemCount} items)`;
+
+        if (type === 'viewing') {
+            text.textContent = `Mesa ${order.table} esta viendo el menu`;
+            notif.style.background = 'var(--listo)';
+        } else if (type === 'bill') {
+            text.textContent = `Mesa ${order.table} pide la cuenta!`;
+            notif.style.background = '#8B5CF6';
+        } else {
+            const itemCount = order.items.reduce((sum, i) => sum + i.qty, 0);
+            text.textContent = `Nuevo pedido - Mesa ${order.table} (${itemCount} items)`;
+            notif.style.background = 'var(--nuevo)';
+        }
+
         notif.classList.add('show');
         setTimeout(() => notif.classList.remove('show'), 4000);
     }

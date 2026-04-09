@@ -703,6 +703,10 @@
     <div class="conf-sub">Tu pedido llegara pronto a tu mesa</div>
     <div class="conf-order-id" id="confOrderId"></div>
     <button class="new-order-btn" onclick="newOrder()">Hacer otro pedido</button>
+    <div style="display:flex; gap:10px; margin-top:16px; width:100%; max-width:320px;">
+        <button onclick="requestBill('card')" style="flex:1; padding:12px; border:none; border-radius:12px; background:#8B5CF6; color:white; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;">Pagar con tarjeta</button>
+        <button onclick="requestBill('cash')" style="flex:1; padding:12px; border:none; border-radius:12px; background:var(--surface2, #242424); border:1px solid #333; color:#ccc; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;">Pedir la cuenta</button>
+    </div>
 </div>
 
 <script>
@@ -776,6 +780,13 @@
                     // DENTRO del restaurante
                     locationVerified = true;
                     showVerifyState('success', 'Bienvenido!', `Estas en ${RESTAURANT.name}. Preparando tu menu...`, null, null);
+
+                    // Notificar a cocina que esta mesa esta viendo el menu
+                    channel.postMessage({ type: 'viewing-menu', table: tableNumber, timestamp: new Date().toISOString() });
+                    // Heartbeat cada 30s para que cocina sepa que sigue activo
+                    setInterval(() => {
+                        channel.postMessage({ type: 'viewing-menu', table: tableNumber, timestamp: new Date().toISOString() });
+                    }, 30000);
 
                     setTimeout(() => {
                         document.getElementById('verifyScreen').classList.add('hidden');
@@ -1087,6 +1098,30 @@
         document.getElementById('confirmation').classList.remove('show');
         document.getElementById('orderNotes').value = '';
         renderMenu();
+    }
+
+    // ========== REQUEST BILL ==========
+    function requestBill(method) {
+        channel.postMessage({
+            type: 'request-bill',
+            table: tableNumber,
+            method: method,
+            timestamp: new Date().toISOString()
+        });
+
+        const msg = method === 'card'
+            ? 'Un mesero vendra con el terminal de pago'
+            : 'Un mesero traera tu cuenta';
+
+        document.getElementById('confirmation').innerHTML = `
+            <div class="check-circle" style="background:${method === 'card' ? 'rgba(139,92,246,0.1)' : 'rgba(245,158,11,0.1)'}; color:${method === 'card' ? '#8B5CF6' : '#F59E0B'};">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <div class="conf-title">${method === 'card' ? 'Pago con tarjeta solicitado' : 'Cuenta solicitada'}</div>
+            <div class="conf-sub">${msg}</div>
+        `;
     }
 
     // ========== INIT ==========
