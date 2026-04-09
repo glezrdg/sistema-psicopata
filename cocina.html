@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Mesa - Panel de Cocina</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0F0F0F;
+            --surface: #1A1A1A;
+            --surface2: #242424;
+            --border: #2E2E2E;
+            --text: #F5F5F5;
+            --text-dim: #888;
+            --nuevo: #F59E0B;
+            --nuevo-bg: rgba(245, 158, 11, 0.1);
+            --preparando: #3B82F6;
+            --preparando-bg: rgba(59, 130, 246, 0.1);
+            --listo: #22C55E;
+            --listo-bg: rgba(34, 197, 94, 0.1);
+            --primary: #E8590C;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-sub {
+            font-size: 13px;
+            color: var(--text-dim);
+            padding: 4px 12px;
+            background: var(--surface2);
+            border-radius: 6px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .stat-box {
+            text-align: center;
+        }
+
+        .stat-num {
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .clock {
+            font-size: 28px;
+            font-weight: 300;
+            color: var(--text-dim);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .metrics-toggle {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .metrics-toggle:hover { background: var(--border); }
+        .metrics-toggle.active { background: var(--primary); border-color: var(--primary); }
+
+        /* Main layout */
+        .main-wrapper {
+            display: flex;
+            height: calc(100vh - 68px);
+            transition: all 0.3s ease;
+        }
+
+        /* Columns */
+        .board {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 0;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .column {
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .column:last-child { border-right: none; }
+
+        .col-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .col-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .col-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .col-count {
+            background: var(--surface2);
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dim);
+        }
+
+        .col-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .col-body::-webkit-scrollbar { width: 4px; }
+        .col-body::-webkit-scrollbar-track { background: transparent; }
+        .col-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        /* Order Card */
+        .order-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            transition: all 0.2s;
+            animation: cardIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes cardIn {
+            0% { opacity: 0; transform: scale(0.9) translateY(-10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .order-card.highlight {
+            border-color: var(--nuevo);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.15);
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .card-table {
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .card-meta {
+            text-align: right;
+        }
+
+        .card-id {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: monospace;
+        }
+
+        .card-time {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .card-timer {
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .card-items {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .card-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            background: var(--surface2);
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .card-item-qty {
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 22px;
+        }
+
+        .card-item-emoji { font-size: 16px; }
+
+        .card-notes {
+            font-size: 12px;
+            color: var(--nuevo);
+            background: var(--nuevo-bg);
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .card-notes::before {
+            content: "\u{1F4DD} ";
+        }
+
+        .card-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            margin-bottom: 12px;
+        }
+
+        .card-total-label {
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        .card-total-amount {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .card-btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s;
+        }
+
+        .card-btn:hover { filter: brightness(1.1); }
+        .card-btn:active { transform: scale(0.97); }
+
+        .btn-preparar {
+            background: var(--preparando);
+            color: white;
+        }
+
+        .btn-listo {
+            background: var(--listo);
+            color: white;
+        }
+
+        .btn-entregar {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+        }
+
+        /* Empty state */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            color: var(--text-dim);
+            font-size: 14px;
+        }
+
+        .empty-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: var(--nuevo);
+            color: #000;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.35);
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 100;
+        }
+
+        .notification.show { transform: translateX(0); }
+
+        .notif-text { display: flex; align-items: center; gap: 8px; }
+
+        /* Pulse for new orders */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .pulsing .col-dot { animation: pulse 1s infinite; }
+
+        /* ========== METRICS PANEL ========== */
+        .metrics-panel {
+            width: 0;
+            overflow: hidden;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            transition: width 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .metrics-panel.open {
+            width: 420px;
+        }
+
+        .metrics-inner {
+            width: 420px;
+            height: 100%;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .metrics-inner::-webkit-scrollbar { width: 4px; }
+        .metrics-inner::-webkit-scrollbar-track { background: transparent; }
+        .metrics-inner::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        .metrics-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .metrics-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .metrics-date {
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+
+        /* Revenue card */
+        .revenue-card {
+            background: linear-gradient(135deg, #1a2a1a 0%, #0f1f0f 100%);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .revenue-label {
+            font-size: 12px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .revenue-amount {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--listo);
+            line-height: 1;
+        }
+
+        .revenue-row {
+            display: flex;
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .revenue-sub {
+            flex: 1;
+            background: rgba(255,255,255,0.03);
+            padding: 10px 12px;
+            border-radius: 10px;
+        }
+
+        .revenue-sub-label {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .revenue-sub-val {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        /* Metric cards grid */
+        .metric-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .metric-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .metric-card-label {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 6px;
+        }
+
+        .metric-card-value {
+            font-size: 22px;
+            font-weight: 800;
+        }
+
+        .metric-card-sub {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+
+        /* Time metrics */
+        .time-section {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .time-section-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .time-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .time-row:last-child { border-bottom: none; }
+
+        .time-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .time-info { flex: 1; }
+
+        .time-label {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .time-desc {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .time-value {
+            font-size: 18px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .time-bar-container {
+            margin-top: 6px;
+            height: 4px;
+            background: var(--bg);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .time-bar {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        /* Chart */
+        .chart-section {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .chart-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            height: 120px;
+            padding-top: 8px;
+        }
+
+        .chart-bar-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .chart-bar {
+            width: 100%;
+            min-height: 2px;
+            border-radius: 4px 4px 0 0;
+            transition: height 0.5s ease;
+            position: relative;
+        }
+
+        .chart-bar-val {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-dim);
+            white-space: nowrap;
+        }
+
+        .chart-bar-label {
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        .chart-bar.active {
+            box-shadow: 0 0 8px rgba(232, 89, 12, 0.3);
+        }
+
+        /* Top items */
+        .top-items-section {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .top-item-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .top-item-row:last-child { border-bottom: none; }
+
+        .top-item-rank {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-dim);
+            width: 20px;
+        }
+
+        .top-item-emoji { font-size: 18px; }
+
+        .top-item-name {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .top-item-qty {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .top-item-rev {
+            font-size: 12px;
+            color: var(--text-dim);
+            min-width: 60px;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-left">
+        <span class="logo">La Mesa</span>
+        <span class="logo-sub">Panel de Cocina</span>
+    </div>
+    <div class="header-right">
+        <div class="stat-box">
+            <div class="stat-num" id="statPending" style="color:var(--nuevo)">0</div>
+            <div class="stat-label">Pendientes</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-num" id="statPrep" style="color:var(--preparando)">0</div>
+            <div class="stat-label">Preparando</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-num" id="statToday" style="color:var(--text-dim)">0</div>
+            <div class="stat-label">Hoy</div>
+        </div>
+        <button class="metrics-toggle" id="metricsToggle" onclick="toggleMetrics()">
+            <span>Metricas</span>
+        </button>
+        <div class="clock" id="clock">00:00</div>
+    </div>
+</div>
+
+<div class="main-wrapper">
+    <div class="board">
+        <!-- Nuevos -->
+        <div class="column" id="colNuevo">
+            <div class="col-header">
+                <div class="col-title">
+                    <div class="col-dot" style="background:var(--nuevo)"></div>
+                    Nuevos
+                </div>
+                <span class="col-count" id="countNuevo">0</span>
+            </div>
+            <div class="col-body" id="bodyNuevo">
+                <div class="empty-state">
+                    <div class="empty-icon">\u{1F4ED}</div>
+                    Sin pedidos nuevos
+                </div>
+            </div>
+        </div>
+
+        <!-- Preparando -->
+        <div class="column" id="colPreparando">
+            <div class="col-header">
+                <div class="col-title">
+                    <div class="col-dot" style="background:var(--preparando)"></div>
+                    Preparando
+                </div>
+                <span class="col-count" id="countPreparando">0</span>
+            </div>
+            <div class="col-body" id="bodyPreparando">
+                <div class="empty-state">
+                    <div class="empty-icon">\u{1F468}\u200D\u{1F373}</div>
+                    Nada en preparacion
+                </div>
+            </div>
+        </div>
+
+        <!-- Listos -->
+        <div class="column" id="colListo">
+            <div class="col-header">
+                <div class="col-title">
+                    <div class="col-dot" style="background:var(--listo)"></div>
+                    Listos para servir
+                </div>
+                <span class="col-count" id="countListo">0</span>
+            </div>
+            <div class="col-body" id="bodyListo">
+                <div class="empty-state">
+                    <div class="empty-icon">\u2705</div>
+                    Sin pedidos listos
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Metrics Panel -->
+    <div class="metrics-panel" id="metricsPanel">
+        <div class="metrics-inner">
+            <div class="metrics-header">
+                <span class="metrics-title">Metricas del dia</span>
+                <span class="metrics-date" id="metricsDate"></span>
+            </div>
+
+            <!-- Revenue -->
+            <div class="revenue-card">
+                <div class="revenue-label">Ingresos del dia</div>
+                <div class="revenue-amount" id="metRevenue">$0</div>
+                <div class="revenue-row">
+                    <div class="revenue-sub">
+                        <div class="revenue-sub-label">Ordenes completadas</div>
+                        <div class="revenue-sub-val" id="metCompleted">0</div>
+                    </div>
+                    <div class="revenue-sub">
+                        <div class="revenue-sub-label">Ticket promedio</div>
+                        <div class="revenue-sub-val" id="metAvgTicket">$0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick metrics -->
+            <div class="metric-grid">
+                <div class="metric-card">
+                    <div class="metric-card-label">Ordenes totales</div>
+                    <div class="metric-card-value" id="metTotalOrders">0</div>
+                    <div class="metric-card-sub" id="metActiveOrders">0 activas</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Items vendidos</div>
+                    <div class="metric-card-value" id="metItemsSold">0</div>
+                    <div class="metric-card-sub" id="metItemsPerOrder">0 por orden</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Mesa mas activa</div>
+                    <div class="metric-card-value" id="metTopTable">-</div>
+                    <div class="metric-card-sub" id="metTopTableOrders">0 ordenes</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-card-label">Canceladas</div>
+                    <div class="metric-card-value" id="metCancelled">0</div>
+                    <div class="metric-card-sub">hoy</div>
+                </div>
+            </div>
+
+            <!-- Time metrics -->
+            <div class="time-section">
+                <div class="time-section-title">Tiempos promedio</div>
+
+                <div class="time-row">
+                    <div class="time-icon" style="background: var(--nuevo-bg);">
+                        <span>&#x23F1;</span>
+                    </div>
+                    <div class="time-info">
+                        <div class="time-label">Atencion</div>
+                        <div class="time-desc">Nuevo &rarr; Preparando</div>
+                        <div class="time-bar-container">
+                            <div class="time-bar" id="barAtencion" style="background:var(--nuevo); width:0%"></div>
+                        </div>
+                    </div>
+                    <div class="time-value" style="color:var(--nuevo)" id="metTimeAtencion">-</div>
+                </div>
+
+                <div class="time-row">
+                    <div class="time-icon" style="background: var(--preparando-bg);">
+                        <span>&#x1F373;</span>
+                    </div>
+                    <div class="time-info">
+                        <div class="time-label">Preparacion</div>
+                        <div class="time-desc">Preparando &rarr; Listo</div>
+                        <div class="time-bar-container">
+                            <div class="time-bar" id="barPreparacion" style="background:var(--preparando); width:0%"></div>
+                        </div>
+                    </div>
+                    <div class="time-value" style="color:var(--preparando)" id="metTimePreparacion">-</div>
+                </div>
+
+                <div class="time-row">
+                    <div class="time-icon" style="background: var(--listo-bg);">
+                        <span>&#x1F3C3;</span>
+                    </div>
+                    <div class="time-info">
+                        <div class="time-label">Entrega</div>
+                        <div class="time-desc">Listo &rarr; Entregado</div>
+                        <div class="time-bar-container">
+                            <div class="time-bar" id="barEntrega" style="background:var(--listo); width:0%"></div>
+                        </div>
+                    </div>
+                    <div class="time-value" style="color:var(--listo)" id="metTimeEntrega">-</div>
+                </div>
+
+                <div class="time-row" style="border-top: 1px solid var(--border); margin-top: 4px; padding-top: 14px;">
+                    <div class="time-icon" style="background: rgba(232,89,12,0.1);">
+                        <span>&#x1F3AF;</span>
+                    </div>
+                    <div class="time-info">
+                        <div class="time-label" style="font-weight:700;">Total del ciclo</div>
+                        <div class="time-desc">Nuevo &rarr; Entregado</div>
+                    </div>
+                    <div class="time-value" style="color:var(--primary)" id="metTimeTotal">-</div>
+                </div>
+            </div>
+
+            <!-- Orders chart by hour -->
+            <div class="chart-section">
+                <div class="chart-title">Ordenes por hora</div>
+                <div class="chart-bars" id="chartBars"></div>
+            </div>
+
+            <!-- Top items -->
+            <div class="top-items-section">
+                <div class="chart-title">Platos mas pedidos</div>
+                <div id="topItemsList">
+                    <div class="empty-state" style="height:80px; font-size:12px;">Sin datos aun</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="notification" id="notification">
+    <div class="notif-text">
+        <span>\u{1F514}</span>
+        <span id="notifText">Nuevo pedido!</span>
+    </div>
+</div>
+
+<script>
+    // ========== STATE ==========
+    let orders = [];
+    let completedOrders = []; // Ordenes entregadas para metricas
+    let todayTotal = 0;
+    let metricsOpen = false;
+
+    // ========== COMMS ==========
+    const channel = new BroadcastChannel('restaurant-orders');
+
+    channel.onmessage = (e) => {
+        if (e.data.type === 'new-order') {
+            receiveOrder(e.data.order);
+        }
+    };
+
+    // Load existing orders from localStorage
+    function loadOrders() {
+        const stored = JSON.parse(localStorage.getItem('restaurant-orders') || '[]');
+        stored.forEach(order => {
+            if (!orders.find(o => o.id === order.id)) {
+                orders.push(order);
+            }
+        });
+
+        const storedCompleted = JSON.parse(localStorage.getItem('restaurant-completed') || '[]');
+        completedOrders = storedCompleted;
+
+        todayTotal = orders.length + completedOrders.length;
+        renderAll();
+        updateMetrics();
+    }
+
+    // ========== RECEIVE ORDER ==========
+    function receiveOrder(order) {
+        // Add timestamp tracking
+        order.timestamps = {
+            nuevo: order.timestamp
+        };
+        orders.push(order);
+        todayTotal++;
+        localStorage.setItem('restaurant-orders', JSON.stringify(orders));
+        renderAll();
+        updateMetrics();
+        showNotification(order);
+        playSound();
+    }
+
+    // ========== RENDER ==========
+    function renderAll() {
+        const nuevo = orders.filter(o => o.status === 'nuevo');
+        const preparando = orders.filter(o => o.status === 'preparando');
+        const listo = orders.filter(o => o.status === 'listo');
+
+        renderColumn('bodyNuevo', nuevo, 'nuevo');
+        renderColumn('bodyPreparando', preparando, 'preparando');
+        renderColumn('bodyListo', listo, 'listo');
+
+        document.getElementById('countNuevo').textContent = nuevo.length;
+        document.getElementById('countPreparando').textContent = preparando.length;
+        document.getElementById('countListo').textContent = listo.length;
+
+        document.getElementById('statPending').textContent = nuevo.length;
+        document.getElementById('statPrep').textContent = preparando.length;
+        document.getElementById('statToday').textContent = todayTotal;
+
+        // Pulse effect when there are new orders
+        document.getElementById('colNuevo').classList.toggle('pulsing', nuevo.length > 0);
+    }
+
+    function renderColumn(containerId, orderList, status) {
+        const container = document.getElementById(containerId);
+
+        if (orderList.length === 0) {
+            const emptyMessages = {
+                nuevo: { icon: '\u{1F4ED}', text: 'Sin pedidos nuevos' },
+                preparando: { icon: '\u{1F468}\u200D\u{1F373}', text: 'Nada en preparacion' },
+                listo: { icon: '\u2705', text: 'Sin pedidos listos' }
+            };
+            const msg = emptyMessages[status];
+            container.innerHTML = `<div class="empty-state"><div class="empty-icon">${msg.icon}</div>${msg.text}</div>`;
+            return;
+        }
+
+        container.innerHTML = orderList.map(order => renderOrderCard(order)).join('');
+    }
+
+    function renderOrderCard(order) {
+        const time = new Date(order.timestamp);
+        const timeStr = time.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+        const elapsed = getElapsed(order.timestamp);
+
+        let btnHtml = '';
+        if (order.status === 'nuevo') {
+            btnHtml = `<button class="card-btn btn-preparar" onclick="moveOrder('${order.id}', 'preparando')">Preparar</button>`;
+        } else if (order.status === 'preparando') {
+            btnHtml = `<button class="card-btn btn-listo" onclick="moveOrder('${order.id}', 'listo')">Listo!</button>`;
+        } else {
+            btnHtml = `<button class="card-btn btn-entregar" onclick="moveOrder('${order.id}', 'entregado')">Entregado</button>`;
+        }
+
+        const timerColor = order.status === 'nuevo'
+            ? (elapsed.minutes >= 5 ? '#EF4444' : elapsed.minutes >= 3 ? 'var(--nuevo)' : 'var(--text-dim)')
+            : order.status === 'preparando'
+                ? (elapsed.minutes >= 15 ? '#EF4444' : elapsed.minutes >= 10 ? 'var(--nuevo)' : 'var(--text-dim)')
+                : 'var(--listo)';
+
+        return `<div class="order-card ${order.status === 'nuevo' && elapsed.minutes < 1 ? 'highlight' : ''}">
+            <div class="card-top">
+                <div class="card-table">Mesa ${order.table}</div>
+                <div class="card-meta">
+                    <div class="card-id">${order.id}</div>
+                    <div class="card-time">${timeStr}</div>
+                    <div class="card-timer" style="color:${timerColor}">hace ${elapsed.text}</div>
+                </div>
+            </div>
+            <div class="card-items">
+                ${order.items.map(item =>
+                    `<div class="card-item">
+                        <span class="card-item-qty">${item.qty}x</span>
+                        <span class="card-item-emoji">${item.emoji}</span>
+                        <span>${item.name}</span>
+                    </div>`
+                ).join('')}
+            </div>
+            ${order.notes ? `<div class="card-notes">${order.notes}</div>` : ''}
+            <div class="card-total">
+                <span class="card-total-label">Total del pedido</span>
+                <span class="card-total-amount">$${order.total}</span>
+            </div>
+            ${btnHtml}
+        </div>`;
+    }
+
+    function getElapsed(timestamp) {
+        const diff = Date.now() - new Date(timestamp).getTime();
+        const minutes = Math.floor(diff / 60000);
+        const seconds = Math.floor((diff % 60000) / 1000);
+
+        if (minutes === 0) return { minutes: 0, text: `${seconds}s` };
+        return { minutes, text: `${minutes}m` };
+    }
+
+    // ========== ACTIONS ==========
+    function moveOrder(orderId, newStatus) {
+        const order = orders.find(o => o.id === orderId);
+        if (!order) return;
+
+        // Track timestamps
+        if (!order.timestamps) order.timestamps = { nuevo: order.timestamp };
+        order.timestamps[newStatus] = new Date().toISOString();
+
+        if (newStatus === 'entregado') {
+            orders = orders.filter(o => o.id !== orderId);
+            completedOrders.push(order);
+            localStorage.setItem('restaurant-completed', JSON.stringify(completedOrders));
+        } else {
+            order.status = newStatus;
+        }
+
+        // Sync to localStorage
+        localStorage.setItem('restaurant-orders', JSON.stringify(orders));
+        renderAll();
+        updateMetrics();
+    }
+
+    // ========== METRICS ==========
+    function toggleMetrics() {
+        metricsOpen = !metricsOpen;
+        document.getElementById('metricsPanel').classList.toggle('open', metricsOpen);
+        document.getElementById('metricsToggle').classList.toggle('active', metricsOpen);
+        if (metricsOpen) updateMetrics();
+    }
+
+    function updateMetrics() {
+        if (!metricsOpen) return;
+
+        const now = new Date();
+        document.getElementById('metricsDate').textContent = now.toLocaleDateString('es', {
+            weekday: 'long', day: 'numeric', month: 'long'
+        });
+
+        const allOrders = [...orders, ...completedOrders];
+
+        // Revenue (solo ordenes completadas)
+        const revenue = completedOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+        document.getElementById('metRevenue').textContent = `$${revenue.toLocaleString()}`;
+        document.getElementById('metCompleted').textContent = completedOrders.length;
+        document.getElementById('metAvgTicket').textContent = completedOrders.length > 0
+            ? `$${Math.round(revenue / completedOrders.length)}`
+            : '$0';
+
+        // Quick metrics
+        document.getElementById('metTotalOrders').textContent = allOrders.length;
+        document.getElementById('metActiveOrders').textContent = `${orders.length} activas`;
+
+        const totalItems = allOrders.reduce((sum, o) => sum + (o.items ? o.items.reduce((s, i) => s + i.qty, 0) : 0), 0);
+        document.getElementById('metItemsSold').textContent = totalItems;
+        document.getElementById('metItemsPerOrder').textContent = allOrders.length > 0
+            ? `${(totalItems / allOrders.length).toFixed(1)} por orden`
+            : '0 por orden';
+
+        // Mesa mas activa
+        const tableCounts = {};
+        allOrders.forEach(o => {
+            tableCounts[o.table] = (tableCounts[o.table] || 0) + 1;
+        });
+        const topTable = Object.entries(tableCounts).sort((a, b) => b[1] - a[1])[0];
+        document.getElementById('metTopTable').textContent = topTable ? `Mesa ${topTable[0]}` : '-';
+        document.getElementById('metTopTableOrders').textContent = topTable ? `${topTable[1]} ordenes` : '0 ordenes';
+
+        document.getElementById('metCancelled').textContent = '0';
+
+        // Time metrics
+        updateTimeMetrics();
+
+        // Chart
+        renderOrdersChart(allOrders);
+
+        // Top items
+        renderTopItems(allOrders);
+    }
+
+    function updateTimeMetrics() {
+        const withTimestamps = completedOrders.filter(o => o.timestamps);
+
+        const atencionTimes = [];
+        const preparacionTimes = [];
+        const entregaTimes = [];
+
+        withTimestamps.forEach(o => {
+            const ts = o.timestamps;
+            if (ts.nuevo && ts.preparando) {
+                atencionTimes.push(new Date(ts.preparando) - new Date(ts.nuevo));
+            }
+            if (ts.preparando && ts.listo) {
+                preparacionTimes.push(new Date(ts.listo) - new Date(ts.preparando));
+            }
+            if (ts.listo && ts.entregado) {
+                entregaTimes.push(new Date(ts.entregado) - new Date(ts.listo));
+            }
+        });
+
+        const avg = arr => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+        const formatTime = ms => {
+            if (ms === 0) return '-';
+            const m = Math.floor(ms / 60000);
+            const s = Math.floor((ms % 60000) / 1000);
+            return m > 0 ? `${m}m ${s}s` : `${s}s`;
+        };
+
+        const avgAtencion = avg(atencionTimes);
+        const avgPreparacion = avg(preparacionTimes);
+        const avgEntrega = avg(entregaTimes);
+        const avgTotal = avgAtencion + avgPreparacion + avgEntrega;
+
+        document.getElementById('metTimeAtencion').textContent = formatTime(avgAtencion);
+        document.getElementById('metTimePreparacion').textContent = formatTime(avgPreparacion);
+        document.getElementById('metTimeEntrega').textContent = formatTime(avgEntrega);
+        document.getElementById('metTimeTotal').textContent = avgTotal > 0 ? formatTime(avgTotal) : '-';
+
+        // Bars (max 20 minutes = 100%)
+        const maxMs = 20 * 60 * 1000;
+        document.getElementById('barAtencion').style.width = `${Math.min(100, (avgAtencion / maxMs) * 100)}%`;
+        document.getElementById('barPreparacion').style.width = `${Math.min(100, (avgPreparacion / maxMs) * 100)}%`;
+        document.getElementById('barEntrega').style.width = `${Math.min(100, (avgEntrega / maxMs) * 100)}%`;
+    }
+
+    function renderOrdersChart(allOrders) {
+        const container = document.getElementById('chartBars');
+        const currentHour = new Date().getHours();
+
+        // Show hours from opening (8am) to now
+        const startHour = 8;
+        const endHour = Math.max(currentHour + 1, startHour + 1);
+
+        const hourCounts = {};
+        allOrders.forEach(o => {
+            const h = new Date(o.timestamp).getHours();
+            hourCounts[h] = (hourCounts[h] || 0) + 1;
+        });
+
+        const maxCount = Math.max(1, ...Object.values(hourCounts));
+
+        let html = '';
+        for (let h = startHour; h < endHour; h++) {
+            const count = hourCounts[h] || 0;
+            const heightPct = (count / maxCount) * 100;
+            const isActive = h === currentHour;
+            const color = isActive ? 'var(--primary)' : 'var(--border)';
+
+            html += `<div class="chart-bar-col">
+                <div class="chart-bar ${isActive ? 'active' : ''}"
+                     style="height:${Math.max(2, heightPct)}%; background:${color};">
+                    ${count > 0 ? `<span class="chart-bar-val">${count}</span>` : ''}
+                </div>
+                <span class="chart-bar-label">${h}:00</span>
+            </div>`;
+        }
+
+        container.innerHTML = html;
+    }
+
+    function renderTopItems(allOrders) {
+        const container = document.getElementById('topItemsList');
+        const itemMap = {};
+
+        allOrders.forEach(o => {
+            if (!o.items) return;
+            o.items.forEach(item => {
+                if (!itemMap[item.name]) {
+                    itemMap[item.name] = { name: item.name, emoji: item.emoji, qty: 0, revenue: 0 };
+                }
+                itemMap[item.name].qty += item.qty;
+                itemMap[item.name].revenue += item.price * item.qty;
+            });
+        });
+
+        const sorted = Object.values(itemMap).sort((a, b) => b.qty - a.qty).slice(0, 5);
+
+        if (sorted.length === 0) {
+            container.innerHTML = '<div class="empty-state" style="height:80px; font-size:12px;">Sin datos aun</div>';
+            return;
+        }
+
+        container.innerHTML = sorted.map((item, i) =>
+            `<div class="top-item-row">
+                <span class="top-item-rank">#${i + 1}</span>
+                <span class="top-item-emoji">${item.emoji}</span>
+                <span class="top-item-name">${item.name}</span>
+                <span class="top-item-qty">${item.qty}x</span>
+                <span class="top-item-rev">$${item.revenue}</span>
+            </div>`
+        ).join('');
+    }
+
+    // ========== NOTIFICATIONS ==========
+    function showNotification(order) {
+        const notif = document.getElementById('notification');
+        const text = document.getElementById('notifText');
+        const itemCount = order.items.reduce((sum, i) => sum + i.qty, 0);
+        text.textContent = `Nuevo pedido - Mesa ${order.table} (${itemCount} items)`;
+        notif.classList.add('show');
+        setTimeout(() => notif.classList.remove('show'), 4000);
+    }
+
+    function playSound() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            // Two-tone notification sound
+            [523.25, 659.25].forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.15 + 0.3);
+                osc.start(ctx.currentTime + i * 0.15);
+                osc.stop(ctx.currentTime + i * 0.15 + 0.3);
+            });
+        } catch(e) {}
+    }
+
+    // ========== CLOCK ==========
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').textContent = now.toLocaleTimeString('es', {
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+    }
+
+    // ========== TIMER UPDATE ==========
+    function updateTimers() {
+        renderAll();
+        updateMetrics();
+    }
+
+    // ========== INIT ==========
+    loadOrders();
+    updateClock();
+    setInterval(updateClock, 1000);
+    setInterval(updateTimers, 30000);
+</script>
+</body>
+</html>

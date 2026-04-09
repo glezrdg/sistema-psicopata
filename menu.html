@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>La Mesa - Menu Digital</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #E8590C;
+            --primary-dark: #C2410C;
+            --primary-light: #FFF7ED;
+            --bg: #FAFAF9;
+            --card: #FFFFFF;
+            --text: #1C1917;
+            --text-light: #78716C;
+            --border: #E7E5E4;
+            --success: #16A34A;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.12);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 100px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1C1917 0%, #292524 100%);
+            color: white;
+            padding: 20px 16px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .restaurant-name {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .table-badge {
+            background: var(--primary);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .header-subtitle {
+            font-size: 13px;
+            color: #A8A29E;
+        }
+
+        /* Category Nav */
+        .category-nav {
+            display: flex;
+            gap: 8px;
+            padding: 12px 16px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 76px;
+            z-index: 99;
+        }
+
+        .category-nav::-webkit-scrollbar { display: none; }
+
+        .cat-btn {
+            flex-shrink: 0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1.5px solid var(--border);
+            background: white;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cat-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        /* Category Section */
+        .category-section {
+            padding: 20px 16px 8px;
+        }
+
+        .category-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            letter-spacing: -0.3px;
+        }
+
+        /* Menu Items */
+        .menu-item {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow);
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            transition: transform 0.15s;
+        }
+
+        .menu-item:active { transform: scale(0.98); }
+
+        .item-emoji {
+            font-size: 40px;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-light);
+            border-radius: 12px;
+            flex-shrink: 0;
+        }
+
+        .item-info { flex: 1; min-width: 0; }
+
+        .item-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .item-desc {
+            font-size: 12px;
+            color: var(--text-light);
+            line-height: 1.4;
+            margin-bottom: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .item-price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .item-actions { flex-shrink: 0; }
+
+        .add-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-size: 22px;
+            font-weight: 300;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(232, 89, 12, 0.35);
+        }
+
+        .add-btn:hover { background: var(--primary-dark); transform: scale(1.1); }
+
+        /* Quantity controls (when item is in cart) */
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .qty-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            background: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+            color: var(--text);
+        }
+
+        .qty-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+        .qty-num {
+            font-size: 15px;
+            font-weight: 700;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        /* Floating Cart */
+        .cart-float {
+            position: fixed;
+            bottom: 20px;
+            left: 16px;
+            right: 16px;
+            background: var(--text);
+            color: white;
+            padding: 16px 20px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 200;
+            transform: translateY(120px);
+            opacity: 0;
+        }
+
+        .cart-float.visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .cart-float:active { transform: scale(0.97); }
+
+        .cart-float-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cart-count {
+            background: var(--primary);
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .cart-float-text { font-size: 15px; font-weight: 600; }
+        .cart-float-total { font-size: 17px; font-weight: 700; }
+
+        /* Cart Drawer */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .overlay.open { opacity: 1; pointer-events: auto; }
+
+        .cart-drawer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 20px 20px 0 0;
+            z-index: 301;
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-drawer.open { transform: translateY(0); }
+
+        .drawer-handle {
+            width: 36px;
+            height: 4px;
+            background: #D6D3D1;
+            border-radius: 2px;
+            margin: 10px auto;
+        }
+
+        .drawer-header {
+            padding: 6px 20px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .drawer-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .drawer-body {
+            padding: 16px 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .cart-item:last-child { border-bottom: none; }
+
+        .cart-item-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cart-item-qty {
+            background: var(--primary-light);
+            color: var(--primary);
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .cart-item-name { font-size: 14px; font-weight: 500; }
+        .cart-item-price { font-size: 14px; font-weight: 600; }
+
+        .drawer-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .total-label { font-size: 16px; font-weight: 500; }
+        .total-amount { font-size: 22px; font-weight: 800; }
+
+        /* Notes input */
+        .notes-input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: inherit;
+            margin-bottom: 14px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .notes-input:focus { border-color: var(--primary); }
+
+        .order-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 14px;
+            background: var(--primary);
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .order-btn:hover { background: var(--primary-dark); }
+        .order-btn:active { transform: scale(0.98); }
+
+        /* Confirmation */
+        .confirmation {
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s;
+        }
+
+        .confirmation.show { opacity: 1; pointer-events: auto; }
+
+        .check-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #DCFCE7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        .check-circle svg { width: 40px; height: 40px; color: var(--success); }
+
+        .conf-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .conf-sub {
+            font-size: 15px;
+            color: var(--text-light);
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .conf-order-id {
+            font-size: 13px;
+            color: var(--text-light);
+            background: var(--bg);
+            padding: 6px 14px;
+            border-radius: 8px;
+            margin-bottom: 32px;
+        }
+
+        .new-order-btn {
+            padding: 14px 40px;
+            border: none;
+            border-radius: 14px;
+            background: var(--text);
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .menu-item { animation: slideUp 0.3s ease backwards; }
+        .category-section:nth-child(1) .menu-item:nth-child(2) { animation-delay: 0.05s; }
+        .category-section:nth-child(1) .menu-item:nth-child(3) { animation-delay: 0.1s; }
+        .category-section:nth-child(1) .menu-item:nth-child(4) { animation-delay: 0.15s; }
+
+        /* Added to cart animation */
+        @keyframes addPulse {
+            0% { box-shadow: 0 0 0 0 rgba(232, 89, 12, 0.3); }
+            100% { box-shadow: 0 0 0 12px rgba(232, 89, 12, 0); }
+        }
+
+        .menu-item.just-added { animation: addPulse 0.5s ease; }
+
+        /* ========== VERIFICATION SCREEN ========== */
+        .verify-screen {
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+            transition: opacity 0.4s, transform 0.4s;
+        }
+
+        .verify-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-20px);
+        }
+
+        .verify-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+            font-size: 36px;
+        }
+
+        .verify-icon.loading {
+            background: #FEF3C7;
+            animation: pulse-verify 1.5s infinite;
+        }
+
+        .verify-icon.success { background: #DCFCE7; }
+        .verify-icon.error { background: #FEE2E2; }
+
+        @keyframes pulse-verify {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .verify-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .verify-desc {
+            font-size: 14px;
+            color: var(--text-light);
+            text-align: center;
+            line-height: 1.5;
+            max-width: 300px;
+            margin-bottom: 24px;
+        }
+
+        .verify-btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .verify-btn:active { transform: scale(0.97); }
+
+        .verify-btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .verify-btn-retry {
+            background: var(--text);
+            color: white;
+        }
+
+        .verify-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .verify-badge.ok {
+            background: #DCFCE7;
+            color: #166534;
+        }
+
+        .verify-badge.fail {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        /* Session timer in header */
+        .session-timer {
+            font-size: 11px;
+            color: #A8A29E;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 4px;
+        }
+
+        .session-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Demo mode banner */
+        .demo-banner {
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            color: #1E40AF;
+            padding: 8px 16px;
+            font-size: 12px;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .demo-banner strong { font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<!-- ========== VERIFICATION SCREEN ========== -->
+<div class="verify-screen" id="verifyScreen">
+    <div class="verify-icon loading" id="verifyIcon">📍</div>
+    <div class="verify-title" id="verifyTitle">Verificando ubicacion...</div>
+    <div class="verify-desc" id="verifyDesc">
+        Necesitamos confirmar que estas en el restaurante para habilitar tu pedido.
+    </div>
+    <button class="verify-btn verify-btn-primary" id="verifyBtn" style="display:none" onclick="requestLocation()">
+        Permitir ubicacion
+    </button>
+</div>
+
+<!-- DEMO MODE BANNER -->
+<div class="demo-banner" id="demoBanner" style="display:none">
+    <strong>Modo demo:</strong> Geofence activo — radio de <span id="demoRadius">50</span>m desde las coordenadas configuradas.
+    El QR escaneado fuera del restaurante no permite ordenar.
+</div>
+
+<div class="header">
+    <div class="header-top">
+        <span class="restaurant-name">La Mesa</span>
+        <span class="table-badge" id="tableBadge">Mesa 5</span>
+    </div>
+    <div class="header-subtitle">Haz tu pedido directamente desde tu mesa</div>
+    <div class="header-top">
+        <span class="restaurant-name">La Mesa</span>
+        <span class="table-badge" id="tableBadge">Mesa 5</span>
+    </div>
+    <div class="header-subtitle">Haz tu pedido directamente desde tu mesa</div>
+</div>
+
+<nav class="category-nav" id="categoryNav"></nav>
+
+<main id="menuContainer"></main>
+
+<div class="cart-float" id="cartFloat" onclick="openCart()">
+    <div class="cart-float-left">
+        <div class="cart-count" id="cartCount">0</div>
+        <span class="cart-float-text">Ver pedido</span>
+    </div>
+    <span class="cart-float-total" id="cartTotal">$0</span>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+    <div class="drawer-handle"></div>
+    <div class="drawer-header">
+        <div class="drawer-title">Tu pedido</div>
+    </div>
+    <div class="drawer-body" id="cartBody"></div>
+    <div class="drawer-footer">
+        <textarea class="notes-input" id="orderNotes" rows="2" placeholder="Notas especiales (alergias, sin cebolla, etc.)"></textarea>
+        <div class="total-row">
+            <span class="total-label">Total</span>
+            <span class="total-amount" id="totalAmount">$0</span>
+        </div>
+        <button class="order-btn" onclick="placeOrder()">Enviar pedido a cocina</button>
+    </div>
+</div>
+
+<div class="confirmation" id="confirmation">
+    <div class="check-circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+    </div>
+    <div class="conf-title">Pedido enviado!</div>
+    <div class="conf-sub">Tu pedido llegara pronto a tu mesa</div>
+    <div class="conf-order-id" id="confOrderId"></div>
+    <button class="new-order-btn" onclick="newOrder()">Hacer otro pedido</button>
+</div>
+
+<script>
+    // ========== GEOFENCE CONFIG ==========
+    // >>> CONFIGURAR ESTAS COORDENADAS CON LA UBICACION REAL DEL RESTAURANTE <<<
+    const RESTAURANT = {
+        lat: 18.47823521764648,      // Latitud del restaurante
+        lng: -69.94103771777745,    // Longitud del restaurante
+        radius: 100,      // Radio en metros (100m cubre el restaurante completo)
+        name: "La Mesa"
+    };
+
+    const SESSION_DURATION = 2 * 60 * 60 * 1000; // 2 horas en ms
+
+    // ========== GEOFENCE LOGIC ==========
+    function haversineDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371000; // Radio de la Tierra en metros
+        const toRad = (deg) => deg * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+
+    let locationVerified = false;
+
+    function showVerifyState(state, title, desc, btnText, btnAction) {
+        const icon = document.getElementById('verifyIcon');
+        const titleEl = document.getElementById('verifyTitle');
+        const descEl = document.getElementById('verifyDesc');
+        const btn = document.getElementById('verifyBtn');
+
+        icon.className = 'verify-icon ' + state;
+
+        if (state === 'loading') icon.textContent = '📍';
+        else if (state === 'success') icon.textContent = '✅';
+        else if (state === 'error') icon.textContent = '🚫';
+
+        titleEl.textContent = title;
+        descEl.textContent = desc;
+
+        if (btnText) {
+            btn.style.display = 'inline-flex';
+            btn.textContent = btnText;
+            btn.className = 'verify-btn ' + (state === 'error' ? 'verify-btn-retry' : 'verify-btn-primary');
+            btn.onclick = btnAction;
+        } else {
+            btn.style.display = 'none';
+        }
+    }
+
+    function requestLocation() {
+        showVerifyState('loading', 'Verificando ubicacion...', 'Estamos confirmando que estas en el restaurante.', null, null);
+
+        if (!navigator.geolocation) {
+            showVerifyState('error', 'Ubicacion no disponible',
+                'Tu navegador no soporta geolocalizacion. Pide asistencia al mesero.',
+                'Reintentar', () => location.reload());
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const { latitude, longitude, accuracy } = position.coords;
+                const distance = haversineDistance(latitude, longitude, RESTAURANT.lat, RESTAURANT.lng);
+
+                if (distance <= RESTAURANT.radius) {
+                    // DENTRO del restaurante
+                    locationVerified = true;
+                    showVerifyState('success', 'Bienvenido!', `Estas en ${RESTAURANT.name}. Preparando tu menu...`, null, null);
+
+                    setTimeout(() => {
+                        document.getElementById('verifyScreen').classList.add('hidden');
+                        document.getElementById('demoBanner').style.display = 'block';
+                    }, 1200);
+                } else {
+                    // FUERA del restaurante
+                    const distText = distance > 1000
+                        ? `${(distance/1000).toFixed(1)} km`
+                        : `${Math.round(distance)} metros`;
+
+                    showVerifyState('error', 'No estas en el restaurante',
+                        `Parece que estas a ${distText} de ${RESTAURANT.name}. Este menu solo funciona desde las mesas del restaurante.`,
+                        'Verificar de nuevo', requestLocation);
+                }
+            },
+            (error) => {
+                let msg = '';
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        msg = 'Necesitas permitir el acceso a tu ubicacion para ordenar. Es solo para verificar que estas en el restaurante.';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        msg = 'No pudimos obtener tu ubicacion. Verifica que el GPS de tu dispositivo este activado.';
+                        break;
+                    case error.TIMEOUT:
+                        msg = 'La verificacion tardo demasiado. Revisa tu conexion e intentalo de nuevo.';
+                        break;
+                    default:
+                        msg = 'Ocurrio un error al verificar tu ubicacion.';
+                }
+                showVerifyState('error', 'No pudimos verificarte', msg, 'Reintentar', requestLocation);
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            }
+        );
+    }
+
+    function initVerification() {
+        // Limpiar cualquier sesion vieja
+        localStorage.removeItem('mesa-session');
+
+        // SIEMPRE verificar GPS al cargar — sin excepciones
+        setTimeout(() => {
+            showVerifyState('loading', 'Verificando ubicacion...',
+                'Necesitamos confirmar que estas en el restaurante para habilitar tu pedido.',
+                'Activar ubicacion', requestLocation);
+            document.getElementById('verifyBtn').style.display = 'inline-flex';
+        }, 500);
+    }
+
+    function verifyLocationBeforeOrder() {
+        return new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    const distance = haversineDistance(latitude, longitude, RESTAURANT.lat, RESTAURANT.lng);
+                    if (distance <= RESTAURANT.radius) {
+                        resolve(true);
+                    } else {
+                        const distText = distance > 1000
+                            ? `${(distance/1000).toFixed(1)} km`
+                            : `${Math.round(distance)} metros`;
+                        alert(`Ya no estas en el restaurante (${distText} de distancia). No puedes realizar pedidos fuera del establecimiento.`);
+                        locationVerified = false;
+                        document.getElementById('verifyScreen').classList.remove('hidden');
+                        document.getElementById('demoBanner').style.display = 'none';
+                        requestLocation();
+                        resolve(false);
+                    }
+                },
+                () => {
+                    alert('No pudimos verificar tu ubicacion. Activa el GPS e intentalo de nuevo.');
+                    resolve(false);
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        });
+    }
+
+    // ========== DATA ==========
+    const MENU = [
+        {
+            category: "Entradas",
+            items: [
+                { id: 1, emoji: "\u{1F951}", name: "Guacamole con Totopos", desc: "Aguacate fresco, cilantro, limon y totopos crujientes", price: 89 },
+                { id: 2, emoji: "\u{1F357}", name: "Alitas BBQ (8 pzas)", desc: "Banadas en salsa BBQ ahumada con apio y aderezo ranch", price: 129 },
+                { id: 3, emoji: "\u{1F963}", name: "Sopa Azteca", desc: "Caldo de jitomate, aguacate, queso panela y tortilla", price: 79 },
+            ]
+        },
+        {
+            category: "Platos Fuertes",
+            items: [
+                { id: 4, emoji: "\u{1F354}", name: "Hamburguesa La Mesa", desc: "Angus 200g, cheddar, bacon crujiente, lechuga y tomate", price: 159 },
+                { id: 5, emoji: "\u{1F32E}", name: "Tacos de Arrachera (3)", desc: "Tortilla de maiz, guacamole, cebolla asada y cilantro", price: 139 },
+                { id: 6, emoji: "\u{1F35D}", name: "Pasta Alfredo con Pollo", desc: "Fettuccine en salsa cremosa con pollo a la parrilla", price: 149 },
+                { id: 7, emoji: "\u{1F969}", name: "Rib Eye 300g", desc: "Corte premium a la parrilla con papa al horno y ensalada", price: 289 },
+            ]
+        },
+        {
+            category: "Bebidas",
+            items: [
+                { id: 8, emoji: "\u{1F34B}", name: "Limonada Natural", desc: "Limonada recien exprimida con hierbabuena", price: 45 },
+                { id: 9, emoji: "\u{1F37A}", name: "Cerveza Artesanal", desc: "IPA de la casa, 355ml", price: 69 },
+                { id: 10, emoji: "\u{1F964}", name: "Refresco", desc: "Coca-Cola, Sprite o Fanta", price: 35 },
+                { id: 11, emoji: "\u2615", name: "Cafe Americano", desc: "Cafe de grano 100% arabica", price: 39 },
+            ]
+        },
+        {
+            category: "Postres",
+            items: [
+                { id: 12, emoji: "\u{1F36B}", name: "Churros con Chocolate", desc: "4 churros espolvoreados con azucar y salsa de chocolate", price: 79 },
+                { id: 13, emoji: "\u{1F36E}", name: "Flan Napolitano", desc: "Receta tradicional con caramelo casero", price: 59 },
+                { id: 14, emoji: "\u{1F370}", name: "Cheesecake de Berries", desc: "Base de galleta con coulis de frutos rojos", price: 89 },
+            ]
+        }
+    ];
+
+    // ========== STATE ==========
+    let cart = {};
+    let tableNumber = 5;
+
+    // Parse table from URL
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mesa')) {
+        tableNumber = parseInt(params.get('mesa')) || 5;
+    }
+    document.getElementById('tableBadge').textContent = `Mesa ${tableNumber}`;
+
+    // ========== COMMS ==========
+    const channel = new BroadcastChannel('restaurant-orders');
+
+    // ========== RENDER ==========
+    function renderMenu() {
+        const nav = document.getElementById('categoryNav');
+        const container = document.getElementById('menuContainer');
+
+        nav.innerHTML = MENU.map((cat, i) =>
+            `<button class="cat-btn ${i === 0 ? 'active' : ''}" onclick="scrollToCategory(${i})">${cat.category}</button>`
+        ).join('');
+
+        container.innerHTML = MENU.map((cat, catIdx) =>
+            `<div class="category-section" id="cat-${catIdx}">
+                <div class="category-title">${cat.category}</div>
+                ${cat.items.map(item => renderItem(item)).join('')}
+            </div>`
+        ).join('');
+    }
+
+    function renderItem(item) {
+        const qty = cart[item.id] || 0;
+        return `<div class="menu-item" id="item-${item.id}">
+            <div class="item-emoji">${item.emoji}</div>
+            <div class="item-info">
+                <div class="item-name">${item.name}</div>
+                <div class="item-desc">${item.desc}</div>
+                <div class="item-price">$${item.price}</div>
+            </div>
+            <div class="item-actions">
+                ${qty === 0
+                    ? `<button class="add-btn" onclick="addItem(${item.id})">+</button>`
+                    : `<div class="qty-controls">
+                        <button class="qty-btn" onclick="removeItem(${item.id})">-</button>
+                        <span class="qty-num">${qty}</span>
+                        <button class="qty-btn" onclick="addItem(${item.id})" style="border-color:var(--primary);color:var(--primary);">+</button>
+                      </div>`
+                }
+            </div>
+        </div>`;
+    }
+
+    function scrollToCategory(index) {
+        document.querySelectorAll('.cat-btn').forEach((btn, i) => {
+            btn.classList.toggle('active', i === index);
+        });
+        document.getElementById(`cat-${index}`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ========== CART LOGIC ==========
+    function findItem(id) {
+        for (const cat of MENU) {
+            const item = cat.items.find(i => i.id === id);
+            if (item) return item;
+        }
+    }
+
+    function addItem(id) {
+        cart[id] = (cart[id] || 0) + 1;
+        updateItemUI(id);
+        updateCartFloat();
+
+        const el = document.getElementById(`item-${id}`);
+        el.classList.remove('just-added');
+        void el.offsetWidth;
+        el.classList.add('just-added');
+    }
+
+    function removeItem(id) {
+        if (cart[id] > 1) {
+            cart[id]--;
+        } else {
+            delete cart[id];
+        }
+        updateItemUI(id);
+        updateCartFloat();
+    }
+
+    function updateItemUI(id) {
+        const item = findItem(id);
+        const el = document.getElementById(`item-${id}`);
+        const newEl = document.createElement('div');
+        newEl.innerHTML = renderItem(item);
+        const newItem = newEl.firstElementChild;
+        el.replaceWith(newItem);
+    }
+
+    function updateCartFloat() {
+        const count = Object.values(cart).reduce((a, b) => a + b, 0);
+        const total = Object.entries(cart).reduce((sum, [id, qty]) => {
+            const item = findItem(parseInt(id));
+            return sum + (item.price * qty);
+        }, 0);
+
+        document.getElementById('cartCount').textContent = count;
+        document.getElementById('cartTotal').textContent = `$${total}`;
+        document.getElementById('cartFloat').classList.toggle('visible', count > 0);
+    }
+
+    // ========== CART DRAWER ==========
+    function openCart() {
+        renderCartDrawer();
+        document.getElementById('overlay').classList.add('open');
+        document.getElementById('cartDrawer').classList.add('open');
+    }
+
+    function closeCart() {
+        document.getElementById('overlay').classList.remove('open');
+        document.getElementById('cartDrawer').classList.remove('open');
+    }
+
+    function renderCartDrawer() {
+        const body = document.getElementById('cartBody');
+        const items = Object.entries(cart).map(([id, qty]) => {
+            const item = findItem(parseInt(id));
+            return { ...item, qty };
+        });
+
+        body.innerHTML = items.map(item =>
+            `<div class="cart-item">
+                <div class="cart-item-left">
+                    <span class="cart-item-qty">${item.qty}x</span>
+                    <span class="cart-item-name">${item.name}</span>
+                </div>
+                <span class="cart-item-price">$${item.price * item.qty}</span>
+            </div>`
+        ).join('');
+
+        const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+        document.getElementById('totalAmount').textContent = `$${total}`;
+    }
+
+    // ========== PLACE ORDER ==========
+    async function placeOrder() {
+        // Re-verificar GPS en tiempo real antes de cada pedido
+        const stillHere = await verifyLocationBeforeOrder();
+        if (!stillHere) return;
+
+        const items = Object.entries(cart).map(([id, qty]) => {
+            const item = findItem(parseInt(id));
+            return { id: item.id, name: item.name, emoji: item.emoji, qty, price: item.price };
+        });
+
+        const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+        const orderId = 'ORD-' + Date.now().toString(36).toUpperCase();
+        const notes = document.getElementById('orderNotes').value.trim();
+
+        const order = {
+            id: orderId,
+            table: tableNumber,
+            items,
+            total,
+            notes,
+            timestamp: new Date().toISOString(),
+            status: 'nuevo'
+        };
+
+        // Send to kitchen via BroadcastChannel
+        channel.postMessage({ type: 'new-order', order });
+
+        // Also save to localStorage for persistence
+        const orders = JSON.parse(localStorage.getItem('restaurant-orders') || '[]');
+        orders.push(order);
+        localStorage.setItem('restaurant-orders', JSON.stringify(orders));
+
+        // Show confirmation
+        closeCart();
+        document.getElementById('confOrderId').textContent = orderId;
+        document.getElementById('confirmation').classList.add('show');
+
+        // Reset cart
+        cart = {};
+        updateCartFloat();
+    }
+
+    function newOrder() {
+        document.getElementById('confirmation').classList.remove('show');
+        document.getElementById('orderNotes').value = '';
+        renderMenu();
+    }
+
+    // ========== INIT ==========
+    renderMenu();
+    initVerification();
+</script>
+</body>
+</html>
